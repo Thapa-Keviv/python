@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>PDF to Audio Summary</title>
+  <style>
+    body {font-family: Arial, sans-serif; background:#f2f2f2; margin:0; padding:0;}
+    h1 {background:#4CAF50; color:white; padding:15px; margin:0;}
+    .container {max-width:600px; margin:30px auto; background:white; padding:20px; border-radius:6px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+    label {display:block; margin-top:15px; font-weight:bold;}
+    input, select, button {margin-top:5px; padding:8px; width:100%; box-sizing:border-box;}
+    button {background:#4CAF50; color:white; border:none; cursor:pointer; margin-top:15px;}
+    button:hover {background:#45a049;}
+    .result {margin-top:20px;}
+    .success {color:green; font-weight:bold; margin-top:10px;}
+    .loading {color:blue; font-weight:bold; margin-top:10px;}
+    .error {color:red; font-weight:bold; margin-top:10px;}
+  </style>
+</head>
+<body>
+  <h1>PDF to Audio Summary</h1>
+  <div class="container">
+    <form id="form">
+      <label for="file">Choose PDF File:</label>
+      <input type="file" id="file" name="file" accept="application/pdf">
+
+      <label for="lang">Language:</label>
+      <select id="lang" name="lang">
+        <option value="en">English</option>
+        <option value="hi">Hindi</option>
+      </select>
+
+      <label for="length">Summary Length:</label>
+      <select id="length" name="length">
+        <option value="short">Short</option>
+        <option value="medium" selected>Medium</option>
+        <option value="long">Long</option>
+      </select>
+
+      <button type="submit">Convert</button>
+    </form>
+
+    <p id="loading" class="loading" style="display:none">Just a moment... Converting your PDF</p>
+
+    <div class="result" id="result" style="display:none">
+      <p>Audio Summary:</p>
+      <audio id="player" controls></audio><br>
+      <a id="download" download>Download MP3</a>
+      <p id="success" class="success" style="display:none">Audio is ready! Enjoy listening.</p>
+      <p id="error" class="error" style="display:none"></p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('form');
+    const result = document.getElementById('result');
+    const player = document.getElementById('player');
+    const download = document.getElementById('download');
+    const success = document.getElementById('success');
+    const error = document.getElementById('error');
+    const loading = document.getElementById('loading');
+
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      const file = document.getElementById('file').files[0];
+      if(!file){ alert('Please choose a PDF file'); return; }
+
+      // Reset messages
+      result.style.display = 'none';
+      success.style.display = 'none';
+      error.style.display = 'none';
+      loading.style.display = 'block';
+
+      const data = new FormData();
+      data.append('file', file);
+      data.append('lang', document.getElementById('lang').value);
+      data.append('length', document.getElementById('length').value);
+
+      fetch('/api/convert', {method:'POST', body:data})
+        .then(async res=>{
+          if(!res.ok){
+            const err = await res.json();
+            throw new Error(err.error || "Server error");
+          }
+          return res.blob();
+        })
+        .then(blob=>{
+          const url = URL.createObjectURL(blob);
+          player.src = url;
+          download.href = url;
+          result.style.display = 'block';
+          success.style.display = 'block';
+        })
+        .catch(err=>{
+          result.style.display = 'block';
+          error.style.display = 'block';
+          error.textContent = "❌ " + err.message;
+        })
+        .finally(()=>{
+          loading.style.display = 'none';
+        });
+    });
+  </script>
+</body>
+</html>
